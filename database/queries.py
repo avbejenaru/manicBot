@@ -1,5 +1,6 @@
 """Запросы к базе данных"""
 from sqlalchemy import select, and_, func
+from sqlalchemy.orm import joinedload
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime, timedelta
 from database.models import Client, Appointment
@@ -46,7 +47,7 @@ async def create_appointment(session: AsyncSession, client_id: int, appointment_
     )
     session.add(appointment)
     await session.commit()
-    await session.refresh(appointment)
+    await session.refresh(appointment, ['client'])
     return appointment
 
 async def get_appointment(session: AsyncSession, appointment_id: int) -> Appointment:
@@ -58,16 +59,18 @@ async def get_appointments_by_client(session: AsyncSession, client_id: int):
     """Получить все записи клиента"""
     result = await session.execute(
         select(Appointment)
+        .options(joinedload(Appointment.client))
         .where(Appointment.client_id == client_id)
         .order_by(Appointment.appointment_date)
     )
-    return result.scalars().all()
+    return result.scalars().unique().all()
 
 async def get_upcoming_appointments(session: AsyncSession, limit: int = 50):
     """Получить предстоящие записи"""
     now = datetime.utcnow()
     result = await session.execute(
         select(Appointment)
+        .options(joinedload(Appointment.client))
         .join(Client)
         .where(
             and_(
@@ -78,7 +81,7 @@ async def get_upcoming_appointments(session: AsyncSession, limit: int = 50):
         .order_by(Appointment.appointment_date)
         .limit(limit)
     )
-    return result.scalars().all()
+    return result.scalars().unique().all()
 
 async def get_appointments_for_reminder(session: AsyncSession, hours: int):
     """Получить записи для напоминания"""
@@ -93,6 +96,7 @@ async def get_appointments_for_reminder(session: AsyncSession, hours: int):
     
     result = await session.execute(
         select(Appointment)
+        .options(joinedload(Appointment.client))
         .join(Client)
         .where(
             and_(
@@ -103,7 +107,7 @@ async def get_appointments_for_reminder(session: AsyncSession, hours: int):
             )
         )
     )
-    return result.scalars().all()
+    return result.scalars().unique().all()
 
 async def mark_reminder_sent(session: AsyncSession, appointment_id: int, hours: int):
     """Отметить напоминание как отправленное"""

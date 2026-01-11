@@ -38,6 +38,7 @@ async def get_appointments_list(limit: int = 20) -> str:
         if not appointments:
             return "📅 Нет предстоящих записей"
         
+        # Форматируем внутри сессии, чтобы связанные объекты были доступны
         text = f"📋 <b>Предстоящие записи ({len(appointments)})</b>\n\n"
         for appointment in appointments:
             text += format_appointment(appointment) + "\n\n"
@@ -53,6 +54,7 @@ async def get_client_appointments(telegram_id: int) -> str:
         if not appointments:
             return "📅 У вас нет записей"
         
+        # Форматируем внутри сессии, чтобы связанные объекты были доступны
         text = f"📋 <b>Ваши записи ({len(appointments)})</b>\n\n"
         for appointment in appointments:
             text += format_appointment(appointment) + "\n\n"
